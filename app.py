@@ -42,6 +42,7 @@ def register():
 
     new_id = cur.lastrowid
     return jsonify({"id": new_id, "username": username.strip()}), 201
+
 @app.post("/login")
 def login():
     data = request.get_json() or {}
@@ -64,16 +65,12 @@ def login():
         (username.strip(),),
     ).fetchone()
 
-    # generic auth failure: same message whether user is missing or password is wrong
-    if row is None or not check_password_hash(row["password_hash"], password):
+    # generic auth failure
+    if row is None:
         return jsonify({"error": "invalid username or password"}), 401
 
-        return jsonify({"id": row["id"], "username": row["username"]}), 200
-@app.get("/health")
-def health():
-    return {"status": "ok"}
+    if not check_password_hash(row["password_hash"], password):
+        return jsonify({"error": "invalid username or password"}), 401
 
-if __name__ == "__main__":
-    app.run(debug=True, port=5002)
-
-
+    # success path
+    return jsonify({"id": row["id"], "username": row["username"]}), 200
